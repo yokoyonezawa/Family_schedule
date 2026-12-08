@@ -4,7 +4,8 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { API_URL } from "@/lib/api";
+import { apiFetch } from "@/lib/api";
+import { firstError } from "@/lib/errors";
 
 // LaravelのAPIにデータを送る。失敗したらエラーメッセージを返す
 async function send(
@@ -12,14 +13,13 @@ async function send(
   path: string,
   body?: unknown,
 ): Promise<string | null> {
-  const res = await fetch(`${API_URL}${path}`, {
+  const res = await apiFetch(path, {
     method,
-    headers: { "Content-Type": "application/json", Accept: "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   if (res.ok) return null;
   const data = await res.json().catch(() => null);
-  return data?.message ?? `保存に失敗しました (${res.status})`;
+  return firstError(data, `保存に失敗しました (${res.status})`, res.status);
 }
 
 function backTo(date: string, error?: string | null) {
@@ -41,6 +41,7 @@ function eventBody(formData: FormData) {
       starts_at: `${date} ${startTime}`,
       ends_at: endTime ? `${date} ${endTime}` : null,
       memo: memo || null,
+      reminder: String(formData.get("reminder") || "none"),
       member_ids: formData.getAll("member_ids").map(Number),
     },
   };
@@ -104,4 +105,59 @@ export async function deleteMember(formData: FormData) {
   const error = await send("DELETE", `/members/${id}`);
   revalidatePath("/members");
   redirect(membersPage(error && "削除に失敗しました"));
+}
+
+// ---------- 家族 ----------
+
+export async function updateFamilyName(formData: FormData) {
+  const error = await send("PUT", "/family", {
+    name: String(formData.get("name") ?? "").trim(),
+  });
+  revalidatePath("/");
+  revalidatePath("/members");
+  redirect(membersPage(error));
+}
+
+// ---------- 招待コード ----------
+
+export async function regenerateInviteCode() {
+  const error = await send("POST", "/family/invite-code");
+  revalidatePath("/members");
+  redirect(membersPage(error));
+}
+
+// ---------- お知らせ ----------
+
+// お知らせを既読にして、その予定のページを開く
+export async function openNotification(formData: FormData) {
+  const id = String(formData.get("id"));
+  const eventId = String(formData.get("event_id"));
+  await send("POST", `/notifications/${encodeURIComponent(id)}/read`);
+  revalidatePath("/");
+  redirect(`/events/${eventId}`);
+}
+
+export async function readAllNotifications() {
+  await send("POST", "/notifications/read-all");
+  revalidatePath("/");
+  redirect("/notifications");
+}
+
+// ---------- プッシュ通知 ----------
+// (画面のボタンから呼ばれ、エラーメッセージ(なければ null)を返す)
+
+export async function savePushSubscription(subscription: {
+  endpoint?: string;
+  keys?: Record<string, string>;
+  content_encoding?: string;
+}) {
+  return send("POST", "/push-subscriptions", subscription);
+}
+
+export async function deletePushSubscription(endpoint: string) {
+  return send("DELETE", "/push-subscriptions", { endpoint });
+}
+
+export async function sendTestPush() {
+  return send("POST", "/push/test");
 }

@@ -4,6 +4,7 @@ import { getEvent, getMembers } from "@/lib/api";
 import { formatDateLabel, toDateKey, toTimeValue } from "@/lib/date";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { MemberCheckboxes } from "@/components/MemberCheckboxes";
+import { ReminderSelect } from "@/components/ReminderSelect";
 import { deleteEvent, updateEvent } from "../../actions";
 
 const inputClass =
@@ -105,6 +106,8 @@ export default async function EventPage({
               checkedIds={event.members.map((m) => m.id)}
             />
           </fieldset>
+
+          <ReminderSelect defaultValue={event.reminder ?? "none"} />
 
           <label className="block">
             <span className="text-sm font-medium text-slate-700">メモ</span>

@@ -21,6 +21,25 @@
   - 予定をクリックすると詳細・編集ページへ移動
   - 予定名・日付・開始/終了時刻・メンバー・メモを登録できる
   - 削除時は確認ダイアログを表示
+- **ログイン・家族の共有**
+  - メールアドレスとパスワードでユーザー登録・ログイン(Laravel Sanctum のトークン認証)
+  - 登録時に「新しく家族を作る」か「招待コードで家族に参加する」を選べる
+  - 招待リンク・招待コードで家族を招待し、同じカレンダーを共有できる
+  - 自分の家族の予定・メンバーだけが見える・操作できる
+  - 一度ログインすると1年間ログインしたまま(トークンは httpOnly Cookie に保存)
+- **リマインド通知**
+  - 予定ごとに「前日の夜20時 / 当日の朝7時 / 1時間前」から通知のタイミングを選べる
+  - Laravel のスケジューラーが1分ごとにチェックし、予定に入っている家族(いなければ家族全員)に通知
+  - 画面右上の 🔔 に未読数のバッジを表示し、お知らせ一覧から予定を開ける
+  - Laravel の Notification を使い、通知方法(アプリ内・プッシュ通知など)を簡単に追加できる設計
+- **プッシュ通知(Web Push)**
+  - アプリやブラウザを閉じていても、パソコン・スマホに通知が届く
+  - 通知をタップすると、その予定のページが開く
+  - 外部の通知サービスを使わず、VAPID 鍵と独自の通知チャンネル(`WebPushChannel`)で実装
+  - 届かなくなった宛先(通知をオフにしたブラウザなど)は自動で削除
+- **PWA 対応**
+  - スマホのホーム画面に追加すると、アプリのように全画面で使える
+  - 未読があると、ホーム画面のアイコンにバッジを表示(対応端末のみ)
 - **家族メンバーの管理**
   - メンバーの追加・名前と色の変更・削除
 
@@ -28,6 +47,7 @@
 
 | 分類 | 技術 |
 | --- | --- |
+| 通知 | Laravel Notifications(データベース通知)、Web Push(minishlink/web-push)、Service Worker |
 | フロントエンド | Next.js 16(App Router / Server Actions)、React 19、TypeScript、Tailwind CSS 4 |
 | バックエンド | Laravel 13(REST API)、PHP 8.5 |
 | データベース | MySQL 8.4 |
@@ -46,20 +66,28 @@ Next.js のサーバー側から Laravel の API を呼び出してデータを�
 
 ```
 [ブラウザ] ⇄ [Next.js (画面・Server Actions)] ⇄ [Laravel (API)] ⇄ [MySQL]
+                       └ トークンを httpOnly Cookie に保存し、API に Bearer で送る
 ```
 
 ## テーブル設計
 
 | テーブル | 内容 | 主なカラム |
 | --- | --- | --- |
-| `events` | 予定 | `title`, `starts_at`, `ends_at`, `memo` |
-| `members` | 家族メンバー | `name`, `color` |
+| `families` | 家族グループ | `name`, `invite_code` |
+| `users` | ログインするユーザー | `family_id`, `name`, `email`, `password` |
+| `events` | 予定 | `family_id`, `title`, `starts_at`, `ends_at`, `memo` |
+| `members` | カレンダーに表示する家族メンバー(子どもはアカウントなし) | `family_id`, `user_id`, `name`, `color` |
 | `event_member` | 予定とメンバーの中間テーブル(多対多) | `event_id`, `member_id` |
 
 ## API
 
 | メソッド | URL | 内容 |
 | --- | --- | --- |
+| POST | `/api/register` | ユーザー登録(家族の作成 or 招待コードで参加) |
+| POST | `/api/login` | ログイン(トークンを発行) |
+| POST | `/api/logout` | ログアウト |
+| GET | `/api/me` | ログイン中のユーザーと家族の情報 |
+| POST | `/api/family/invite-code` | 招待コードの再発行 |
 | GET | `/api/events?from=YYYY-MM-DD&to=YYYY-MM-DD` | 予定の一覧(期間で絞り込み) |
 | POST | `/api/events` | 予定の登録 |
 | GET | `/api/events/{id}` | 予定の詳細 |
@@ -86,7 +114,7 @@ docker run --rm -v "$(pwd)":/var/www/html -w /var/www/html laravelsail/php84-com
 ./vendor/bin/sail up -d
 ./vendor/bin/sail artisan key:generate
 ./vendor/bin/sail artisan migrate
-./vendor/bin/sail artisan db:seed --class=MemberSeeder
+./vendor/bin/sail artisan webpush:keys   # プッシュ通知用の鍵を .env に作成
 ```
 
 `.env.example` は Sail(MySQL)用と日本時間(`APP_TIMEZONE=Asia/Tokyo`)の設定になっているので、コピーするだけで動きます。
@@ -100,12 +128,68 @@ echo "API_URL=http://localhost/api" > .env.local
 npm run dev
 ```
 
-ブラウザで http://localhost:3000 を開くと、カレンダーが表示されます。
+ブラウザで http://localhost:3000 を開き、「ユーザー登録」から家族を作るとカレンダーが表示されます。
+
+## 毎回の起動・終了手順
+
+### 起動
+
+ターミナルのタブを2つ使います。
+
+**① Laravel を起動(1つ目のタブ)**
+
+```bash
+cd ~/coachtech/laravel_Next.js/laravel-next-app
+./vendor/bin/sail up -d
+```
+
+**①-2 リマインド通知のチェックを動かす(Command + T で別のタブを開く)**
+
+```bash
+cd ~/coachtech/laravel_Next.js/laravel-next-app
+./vendor/bin/sail artisan schedule:work
+```
+
+1分ごとに「通知する時間になった予定」がないかをチェックします。動かしている間だけ通知が届きます。
+
+**② Next.js を起動(Command + T で2つ目のタブを開く)**
+
+```bash
+cd ~/coachtech/laravel_Next.js/next-frontend-app
+npm run dev
+```
+
+**③ ブラウザで http://localhost:3000 を開く**
+
+### 終了
+
+- Next.js のタブで `Control + C`
+- Laravel のタブで `./vendor/bin/sail down`
+
+### コマンドを打つ場所の覚え方
+
+| フォルダ | 使うコマンド | 用途 |
+| --- | --- | --- |
+| `laravel-next-app` | `./vendor/bin/sail ...` | Laravel(起動・マイグレーションなど) |
+| `next-frontend-app` | `npm ...` | Next.js(起動など) |
+| `laravel_Next.js`(一番上) | `git ...` | GitHub へのアップロード |
+
+### よくあるエラー
+
+| エラー | 原因と対処 |
+| --- | --- |
+| `sh: vite: command not found` | `laravel-next-app` で `npm run dev` を実行している → `next-frontend-app` に移動して実行する |
+| `Could not read package.json` | 一番上のフォルダで `npm run dev` を実行している → `next-frontend-app` に移動して実行する |
+| 画面に「データの取得に失敗しました」 | Laravel が起動していない → `laravel-next-app` で `./vendor/bin/sail up -d` |
+| `Table '...' doesn't exist` | テーブルが作られていない → `laravel-next-app` で `./vendor/bin/sail artisan migrate` |
 
 ## 今後追加したい機能
 
-- [ ] ログイン機能(Laravel Sanctum + NextAuth.js)と、家族ごとのデータの分離
+- [x] ログイン機能と、家族ごとのデータの分離
 - [ ] 予定ごとの持ち物チェックリスト
-- [ ] 予定前日のリマインド通知
+- [x] リマインド通知(アプリ内のお知らせ)
+- [x] プッシュ通知(Web Push)
+- [ ] 本番環境へのデプロイ(HTTPS)と、スマホでのプッシュ通知の受け取り
+- [ ] React Native(Expo)でスマホアプリ版を作り、同じ Laravel API を使う
 - [ ] 毎週の習い事など、繰り返し予定の登録
 - [ ] 週表示・日表示

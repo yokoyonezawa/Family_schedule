@@ -1,5 +1,11 @@
 import Link from "next/link";
-import { getEvents, getMembers, type Event } from "@/lib/api";
+import {
+  getEvents,
+  getMe,
+  getMembers,
+  getNotifications,
+  type Event,
+} from "@/lib/api";
 import {
   buildMonthGrid,
   formatDateLabel,
@@ -11,6 +17,10 @@ import {
 import { MemberBadge } from "@/components/MemberBadge";
 import { MemberCheckboxes } from "@/components/MemberCheckboxes";
 import { ConfirmButton } from "@/components/ConfirmButton";
+import { NotificationBell } from "@/components/NotificationBell";
+import { AppBadge } from "@/components/AppBadge";
+import { AutoRefresh } from "@/components/AutoRefresh";
+import { ReminderSelect, reminderLabel } from "@/components/ReminderSelect";
 import { createEvent, deleteEvent } from "./actions";
 
 const WEEKDAYS = ["日", "月", "火", "水", "木", "金", "土"];
@@ -62,9 +72,11 @@ export default async function Home({
   const error = typeof params.error === "string" ? params.error : null;
 
   const { cells, from, to } = buildMonthGrid(month);
-  const [events, members] = await Promise.all([
+  const [events, members, me, notifications] = await Promise.all([
     getEvents(from, to),
     getMembers(),
+    getMe(),
+    getNotifications(),
   ]);
 
   // 日付ごとに予定をまとめる
@@ -79,10 +91,13 @@ export default async function Home({
 
   return (
     <main className="mx-auto w-full max-w-5xl px-3 py-6 sm:px-6">
+      <AppBadge count={notifications.unread_count} />
+      {/* ポップアップを開いていないときだけ、1分ごとに新しいお知らせを確認 */}
+      {!selected && <AutoRefresh />}
       {/* ヘッダー */}
       <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-xl font-bold text-slate-800 sm:text-2xl">
-          👨‍👩‍👧‍👦 家族のスケジュール
+          👨‍👩‍👧‍👦 {me.family.name}のスケジュール
         </h1>
         <nav className="flex items-center gap-2">
           <Link
@@ -106,6 +121,7 @@ export default async function Home({
           >
             今日
           </Link>
+          <NotificationBell count={notifications.unread_count} />
         </nav>
       </header>
 
@@ -191,11 +207,6 @@ export default async function Home({
         </div>
       </div>
 
-      {!selected && (
-        <p className="mt-4 text-center text-sm text-slate-500">
-          日付のマスをタップすると予定を追加、予定をタップすると詳細の確認・編集ができます
-        </p>
-      )}
 
       {/* 選んだ日のポップアップ(その日の予定と、追加フォーム) */}
       {selected && (
@@ -257,6 +268,11 @@ export default async function Home({
                         {event.memo && (
                           <p className="mt-1 whitespace-pre-wrap text-sm text-slate-600">
                             📝 {event.memo}
+                          </p>
+                        )}
+                        {event.reminder !== "none" && (
+                          <p className="mt-1 text-xs text-slate-500">
+                            🔔 {reminderLabel(event.reminder)}に通知
                           </p>
                         )}
                         <div className="mt-2 flex flex-wrap gap-1">
@@ -354,6 +370,8 @@ export default async function Home({
                 </legend>
                 <MemberCheckboxes members={members} />
               </fieldset>
+
+              <ReminderSelect />
 
               <label className="block">
                 <span className="text-sm font-medium text-slate-700">メモ</span>

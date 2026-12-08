@@ -4,15 +4,19 @@ namespace App\Http\Controllers;
 
 use App\Models\Event;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class EventController extends Controller
 {
     /**
-     * 予定の一覧(?from=2026-12-01&to=2026-12-31 で期間を絞り込める)
+     * 予定の一覧(自分の家族の予定だけ)
+     * ?from=2026-12-01&to=2026-12-31 で期間を絞り込める
      */
     public function index(Request $request)
     {
-        $query = Event::with('members')->orderBy('starts_at');
+        $query = Event::where('family_id', $request->user()->family_id)
+            ->with('members')
+            ->orderBy('starts_at');
 
         if ($request->filled('from')) {
             $query->where('starts_at', '>=', $request->date('from')->startOfDay());
@@ -25,20 +29,13 @@ class EventController extends Controller
     }
 
     /**
-     * 予定を登録(member_ids で誰の予定かを指定)
+     * 予定を登録
      */
     public function store(Request $request)
     {
-        $data = $request->validate([
-            'title' => 'required|string|max:255',
-            'starts_at' => 'required|date',
-            'ends_at' => 'nullable|date|after_or_equal:starts_at',
-            'memo' => 'nullable|string',
-            'member_ids' => 'array',
-            'member_ids.*' => 'integer|exists:members,id',
-        ]);
+        $data = $this->validateEvent($request);
 
-        $event = Event::create($data);
+        $event = $request->user()->family->events()->create($data);
         $event->members()->sync($data['member_ids'] ?? []);
 
         return response()->json($event->load('members'), 201);
@@ -47,8 +44,10 @@ class EventController extends Controller
     /**
      * 予定を1件取得
      */
-    public function show(Event $event)
+    public function show(Request $request, Event $event)
     {
+        $this->authorizeFamily($request, $event);
+
         return $event->load('members');
     }
 
@@ -57,14 +56,8 @@ class EventController extends Controller
      */
     public function update(Request $request, Event $event)
     {
-        $data = $request->validate([
-            'title' => 'sometimes|required|string|max:255',
-            'starts_at' => 'sometimes|required|date',
-            'ends_at' => 'nullable|date|after_or_equal:starts_at',
-            'memo' => 'nullable|string',
-            'member_ids' => 'sometimes|array',
-            'member_ids.*' => 'integer|exists:members,id',
-        ]);
+        $this->authorizeFamily($request, $event);
+        $data = $this->validateEvent($request, updating: true);
 
         $event->update($data);
         if (array_key_exists('member_ids', $data)) {
@@ -77,10 +70,41 @@ class EventController extends Controller
     /**
      * 予定を削除
      */
-    public function destroy(Event $event)
+    public function destroy(Request $request, Event $event)
     {
+        $this->authorizeFamily($request, $event);
         $event->delete();
 
         return response()->noContent();
+    }
+
+    // ほかの家族の予定は「見つからない」扱いにする
+    private function authorizeFamily(Request $request, Event $event): void
+    {
+        abort_unless((int) $event->family_id === (int) $request->user()->family_id, 404);
+    }
+
+    private function validateEvent(Request $request, bool $updating = false): array
+    {
+        $required = $updating ? ['sometimes', 'required'] : ['required'];
+
+        return $request->validate([
+            'title' => [...$required, 'string', 'max:255'],
+            'starts_at' => [...$required, 'date'],
+            'ends_at' => ['nullable', 'date', 'after_or_equal:starts_at'],
+            'memo' => ['nullable', 'string'],
+            'reminder' => ['sometimes', Rule::in(Event::REMINDERS)],
+            'member_ids' => [$updating ? 'sometimes' : 'nullable', 'array'],
+            // 自分の家族のメンバーだけ指定できる
+            'member_ids.*' => [
+                'integer',
+                Rule::exists('members', 'id')->where('family_id', $request->user()->family_id),
+            ],
+        ], [
+            'title.required' => '予定名を入力してください',
+            'starts_at.required' => '開始日時を入力してください',
+            'ends_at.after_or_equal' => '終了時刻は開始時刻より後にしてください',
+            'member_ids.*.exists' => '選んだメンバーが見つかりません',
+        ]);
     }
 }
