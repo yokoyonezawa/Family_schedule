@@ -9,7 +9,7 @@ import { Checklist } from "@/components/Checklist";
 import { deleteEvent, updateEvent } from "../../actions";
 
 const inputClass =
-  "mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-sky-500 focus:outline-none";
+  "mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 focus:outline-none";
 
 // 予定の詳細・編集ページ
 export default async function EventPage({
@@ -33,7 +33,7 @@ export default async function EventPage({
     <main className="mx-auto w-full max-w-xl px-4 py-6">
       <Link
         href={`/?month=${date.slice(0, 7)}&date=${date}`}
-        className="text-sm text-sky-700 hover:underline"
+        className="text-sm text-indigo-600 hover:underline"
       >
         ‹ カレンダーに戻る
       </Link>
@@ -128,7 +128,7 @@ export default async function EventPage({
 
           <button
             type="submit"
-            className="w-full rounded-lg bg-sky-600 py-2.5 font-semibold text-white hover:bg-sky-700"
+            className="w-full rounded-lg bg-gradient-to-r from-indigo-500 to-violet-500 py-2.5 font-semibold text-white hover:from-indigo-600 hover:to-violet-600 transition-all"
           >
             保存する
           </button>

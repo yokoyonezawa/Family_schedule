@@ -36,8 +36,8 @@ function EventChip({ event }: { event: Event }) {
   return (
     <Link
       href={`/events/${event.id}`}
-      className="pointer-events-auto flex items-center gap-1 truncate rounded px-1 py-0.5 text-[10px] leading-tight hover:brightness-95 sm:text-xs"
-      style={{ backgroundColor: `${color}22`, borderLeft: `3px solid ${color}` }}
+      className="pointer-events-auto flex items-center gap-1 truncate rounded-md px-1.5 py-0.5 text-[10px] font-medium leading-tight hover:brightness-95 sm:text-xs"
+      style={{ backgroundColor: `${color}2a`, borderLeft: `3px solid ${color}` }}
       title={`${formatTime(event.starts_at)} ${event.title}`}
     >
       {/* 複数人の予定は、2人目以降の色を点で表示 */}
@@ -90,7 +90,7 @@ export default async function Home({
   const selectedEvents = selected ? (byDate.get(selected) ?? []) : [];
 
   return (
-    <main className="mx-auto w-full max-w-5xl px-3 py-6 sm:px-6">
+    <main className="mx-auto w-full max-w-5xl px-3 py-6 sm:px-6 pb-10">
       <AppBadge count={notifications.unread_count} />
       {/* ポップアップを開いていないときだけ、1分ごとに新しいお知らせを確認 */}
       {!selected && <AutoRefresh />}
@@ -99,10 +99,10 @@ export default async function Home({
         <h1 className="text-xl font-bold text-slate-800 sm:text-2xl">
           👨‍👩‍👧‍👦 {me.family.name}のスケジュール
         </h1>
-        <nav className="flex items-center gap-2">
+        <nav className="flex items-center gap-1.5">
           <Link
             href={`/?month=${shiftMonth(month, -1)}`}
-            className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm hover:bg-slate-100"
+            className="rounded-full border border-slate-200 bg-white px-4 py-1.5 text-sm transition-colors hover:border-indigo-200 hover:bg-indigo-50"
           >
             ‹ 前の月
           </Link>
@@ -111,13 +111,13 @@ export default async function Home({
           </span>
           <Link
             href={`/?month=${shiftMonth(month, 1)}`}
-            className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm hover:bg-slate-100"
+            className="rounded-full border border-slate-200 bg-white px-4 py-1.5 text-sm transition-colors hover:border-indigo-200 hover:bg-indigo-50"
           >
             次の月 ›
           </Link>
           <Link
             href="/"
-            className="rounded-lg bg-slate-800 px-3 py-1.5 text-sm text-white hover:bg-slate-700"
+            className="rounded-full bg-indigo-600 px-4 py-1.5 text-sm text-white transition-colors hover:bg-indigo-700"
           >
             今日
           </Link>
@@ -132,19 +132,19 @@ export default async function Home({
         ))}
         <Link
           href="/members"
-          className="ml-auto text-sm text-sky-700 hover:underline"
+          className="ml-auto text-sm text-indigo-600 hover:underline"
         >
           ⚙️ 家族の管理
         </Link>
       </div>
 
       {/* カレンダー */}
-      <div className="overflow-hidden rounded-xl border border-sky-200 bg-sky-50 shadow-sm">
-        <div className="grid grid-cols-7 border-b border-sky-200 bg-sky-100 text-center text-xs font-medium">
+      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-md">
+        <div className="grid grid-cols-7 border-b border-slate-200 bg-slate-50 text-center text-xs font-semibold">
           {WEEKDAYS.map((w, i) => (
             <div
               key={w}
-              className={`py-2 ${i === 0 ? "text-rose-500" : i === 6 ? "text-sky-600" : "text-slate-500"}`}
+              className={`py-2.5 ${i === 0 ? "text-rose-500" : i === 6 ? "text-indigo-500" : "text-slate-500"}`}
             >
               {w}
             </div>
@@ -156,7 +156,7 @@ export default async function Home({
               return (
                 <div
                   key={`empty-${i}`}
-                  className="min-h-20 border-b border-r border-sky-100 bg-sky-100/50 sm:min-h-28"
+                  className="min-h-20 border-b border-r border-slate-100 bg-slate-50/80 sm:min-h-28"
                 />
               );
             }
@@ -168,7 +168,7 @@ export default async function Home({
             return (
               <div
                 key={key}
-                className={`relative min-h-20 border-b border-r border-sky-100 p-1 sm:min-h-28 sm:p-1.5 ${isSelected ? "bg-white ring-2 ring-inset ring-sky-400" : ""}`}
+                className={`relative min-h-20 border-b border-r border-slate-100 p-1 sm:min-h-28 sm:p-1.5 transition-colors ${isSelected ? "bg-indigo-50 ring-2 ring-inset ring-indigo-300" : ""}`}
               >
                 {/* マス全体: クリックでその日を選ぶ */}
                 <Link
@@ -178,13 +178,13 @@ export default async function Home({
                   className="absolute inset-0 transition hover:bg-white/70"
                 />
                 <div
-                  className={`pointer-events-none relative mb-1 flex h-6 w-6 items-center justify-center rounded-full text-xs font-medium ${
+                  className={`pointer-events-none relative mb-1 flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold ${
                     isToday
-                      ? "bg-slate-800 text-white"
+                      ? "bg-indigo-600 text-white shadow-sm"
                       : weekday === 0
                         ? "text-rose-500"
                         : weekday === 6
-                          ? "text-sky-600"
+                          ? "text-indigo-500"
                           : "text-slate-700"
                   }`}
                 >
@@ -222,7 +222,7 @@ export default async function Home({
             aria-label="閉じる"
             className="absolute inset-0 bg-slate-900/40"
           />
-          <section className="relative max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-t-2xl bg-white p-5 shadow-xl sm:rounded-2xl">
+          <section className="relative max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-t-2xl bg-white p-5 shadow-2xl sm:rounded-2xl">
             <div className="mb-4 flex items-center justify-between">
               <h2 className="text-xl font-bold text-slate-800">
                 📅 {formatDateLabel(selected)}
@@ -258,7 +258,7 @@ export default async function Home({
                         href={`/events/${event.id}`}
                         className="min-w-0 flex-1 hover:opacity-80"
                       >
-                        <p className="text-sm font-semibold text-sky-700">
+                        <p className="text-sm font-semibold text-indigo-600">
                           {formatTime(event.starts_at)}
                           {event.ends_at && ` 〜 ${formatTime(event.ends_at)}`}
                         </p>
@@ -304,7 +304,7 @@ export default async function Home({
                       <div className="flex shrink-0 flex-col gap-1">
                         <Link
                           href={`/events/${event.id}`}
-                          className="rounded-lg px-2 py-1 text-center text-xs text-sky-700 hover:bg-sky-50"
+                          className="rounded-lg px-2 py-1 text-center text-xs text-indigo-600 hover:bg-indigo-50"
                         >
                           編集
                         </Link>
@@ -332,7 +332,7 @@ export default async function Home({
             </h3>
             <form
               action={createEvent}
-              className="space-y-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
+              className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
             >
               <input type="hidden" name="date" value={selected} />
 
@@ -350,7 +350,7 @@ export default async function Home({
                   name="title"
                   required
                   placeholder="例：保育園の遠足"
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-sky-500 focus:outline-none"
+                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 focus:outline-none"
                 />
               </label>
 
@@ -363,7 +363,7 @@ export default async function Home({
                     type="time"
                     name="start_time"
                     defaultValue="09:00"
-                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-sky-500 focus:outline-none"
+                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 focus:outline-none"
                   />
                 </label>
                 <label className="block">
@@ -373,7 +373,7 @@ export default async function Home({
                   <input
                     type="time"
                     name="end_time"
-                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-sky-500 focus:outline-none"
+                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 focus:outline-none"
                   />
                 </label>
               </div>
@@ -395,7 +395,7 @@ export default async function Home({
                   name="checklist"
                   rows={3}
                   placeholder={"水筒\nお弁当\nレジャーシート"}
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-sky-500 focus:outline-none"
+                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 focus:outline-none"
                 />
                 <span className="mt-1 block text-xs text-slate-500">
                   あとから予定のページでチェック・追加できます
@@ -408,13 +408,13 @@ export default async function Home({
                   name="memo"
                   rows={2}
                   placeholder="例：お弁当・水筒"
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-sky-500 focus:outline-none"
+                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 focus:outline-none"
                 />
               </label>
 
               <button
                 type="submit"
-                className="w-full rounded-lg bg-sky-600 py-2.5 font-semibold text-white hover:bg-sky-700"
+                className="w-full rounded-lg bg-gradient-to-r from-indigo-500 to-violet-500 py-2.5 font-semibold text-white transition-all hover:from-indigo-600 hover:to-violet-600"
               >
                 追加する
               </button>

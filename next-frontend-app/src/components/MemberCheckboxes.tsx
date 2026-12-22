@@ -20,7 +20,7 @@ export function MemberCheckboxes({
       {members.map((m) => (
         <label
           key={m.id}
-          className="flex cursor-pointer items-center gap-1.5 rounded-full border border-slate-200 px-3 py-1 text-sm has-[:checked]:border-slate-400 has-[:checked]:bg-slate-100"
+          className="flex cursor-pointer items-center gap-1.5 rounded-full border border-slate-200 px-3 py-1 text-sm transition-colors has-[:checked]:border-indigo-400 has-[:checked]:bg-indigo-50 has-[:checked]:text-indigo-700"
         >
           <input
             type="checkbox"

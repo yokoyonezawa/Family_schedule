@@ -6,7 +6,7 @@ export function NotificationBell({ count }: { count: number }) {
     <Link
       href="/notifications"
       aria-label={`お知らせ(未読${count}件)`}
-      className="relative flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white text-lg hover:bg-slate-100"
+      className="relative flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white text-lg transition-colors hover:bg-indigo-50 hover:border-indigo-200"
     >
       🔔
       {count > 0 && (

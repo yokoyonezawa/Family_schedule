@@ -23,7 +23,7 @@ export default async function NotificationsPage() {
   return (
     <main className="mx-auto w-full max-w-xl px-4 py-6">
       <AppBadge count={unread_count} />
-      <Link href="/" className="text-sm text-sky-700 hover:underline">
+      <Link href="/" className="text-sm text-indigo-600 hover:underline">
         ‹ カレンダーに戻る
       </Link>
 
@@ -33,7 +33,7 @@ export default async function NotificationsPage() {
           <form action={readAllNotifications}>
             <button
               type="submit"
-              className="text-sm text-sky-700 hover:underline"
+              className="text-sm text-indigo-600 hover:underline"
             >
               すべて既読にする
             </button>
@@ -63,7 +63,7 @@ export default async function NotificationsPage() {
                   className={`flex w-full items-start gap-3 rounded-xl border p-4 text-left shadow-sm transition hover:brightness-95 ${
                     n.read_at
                       ? "border-slate-200 bg-white"
-                      : "border-sky-200 bg-sky-50"
+                      : "border-indigo-200 bg-indigo-50"
                   }`}
                 >
                   <span

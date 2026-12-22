@@ -115,11 +115,11 @@ export function Checklist({
           required
           maxLength={100}
           placeholder="持ち物を追加(例:水筒)"
-          className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 focus:border-sky-500 focus:outline-none"
+          className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 focus:outline-none"
         />
         <button
           type="submit"
-          className="shrink-0 rounded-lg bg-sky-600 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-700"
+          className="shrink-0 rounded-lg bg-gradient-to-r from-indigo-500 to-violet-500 px-4 py-2 text-sm font-semibold text-white hover:from-indigo-600 hover:to-violet-600 transition-all"
         >
           追加
         </button>
@@ -136,7 +136,7 @@ export function Checklist({
                 <input type="hidden" name="name" value={name} />
                 <button
                   type="submit"
-                  className="rounded-full border border-slate-200 px-2.5 py-1 text-xs text-slate-600 hover:border-sky-300 hover:bg-sky-50"
+                  className="rounded-full border border-slate-200 px-2.5 py-1 text-xs text-slate-600 transition-colors hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700"
                 >
                   + {name}
                 </button>
