@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\ChecklistItemController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\FamilyController;
 use App\Http\Controllers\MemberController;
@@ -22,6 +23,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/family/invite-code', [AuthController::class, 'regenerateInviteCode']);
 
     Route::apiResource('events', EventController::class);
+    Route::post('/events/{event}/checklist-items', [ChecklistItemController::class, 'store']);
+    Route::patch('/checklist-items/{checklistItem}', [ChecklistItemController::class, 'update']);
+    Route::delete('/checklist-items/{checklistItem}', [ChecklistItemController::class, 'destroy']);
     Route::apiResource('members', MemberController::class)->except(['show']);
 
     Route::get('/notifications', [NotificationController::class, 'index']);

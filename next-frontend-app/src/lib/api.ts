@@ -21,6 +21,15 @@ export type Event = {
   memo: string | null;
   reminder: string;
   members: Member[];
+  checklist_items?: ChecklistItem[]; // 詳細ページで取得したときだけ入る
+  checklist_items_count?: number; // 一覧で取得したときだけ入る
+  checklist_done_count?: number;
+};
+
+export type ChecklistItem = {
+  id: number;
+  name: string;
+  is_done: boolean;
 };
 
 export type AppNotification = {
@@ -30,6 +39,7 @@ export type AppNotification = {
     title: string;
     starts_at: string;
     memo: string | null;
+    remaining_items?: string[];
     message: string;
   };
   read_at: string | null;

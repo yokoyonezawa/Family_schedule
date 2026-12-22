@@ -5,6 +5,7 @@ import { formatDateLabel, toDateKey, toTimeValue } from "@/lib/date";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { MemberCheckboxes } from "@/components/MemberCheckboxes";
 import { ReminderSelect } from "@/components/ReminderSelect";
+import { Checklist } from "@/components/Checklist";
 import { deleteEvent, updateEvent } from "../../actions";
 
 const inputClass =
@@ -37,8 +38,13 @@ export default async function EventPage({
         ‹ カレンダーに戻る
       </Link>
 
+      <div className="mt-4">
+        <Checklist eventId={event.id} items={event.checklist_items ?? []} />
+      </div>
+
+      <h2 className="mb-2 mt-8 font-semibold text-slate-800">✏️ 予定の編集</h2>
       <div
-        className="mt-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+        className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
         style={{ borderTop: `4px solid ${color}` }}
       >
         <p className="text-sm text-slate-500">{formatDateLabel(date)}</p>

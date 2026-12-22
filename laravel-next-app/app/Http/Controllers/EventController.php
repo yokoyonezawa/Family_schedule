@@ -16,6 +16,11 @@ class EventController extends Controller
     {
         $query = Event::where('family_id', $request->user()->family_id)
             ->with('members')
+            // 持ち物の数と、準備できた数(カレンダーに「🎒 2/5」と出すため)
+            ->withCount([
+                'checklistItems',
+                'checklistItems as checklist_done_count' => fn ($q) => $q->where('is_done', true),
+            ])
             ->orderBy('starts_at');
 
         if ($request->filled('from')) {
@@ -38,7 +43,16 @@ class EventController extends Controller
         $event = $request->user()->family->events()->create($data);
         $event->members()->sync($data['member_ids'] ?? []);
 
-        return response()->json($event->load('members'), 201);
+        // 登録と同時に持ち物リストも作る(空の行は無視)
+        $names = collect($data['checklist'] ?? [])
+            ->map(fn ($name) => trim((string) $name))
+            ->filter()
+            ->values();
+        $event->checklistItems()->createMany(
+            $names->map(fn ($name, $i) => ['name' => $name, 'sort_order' => $i])->all()
+        );
+
+        return response()->json($event->load(['members', 'checklistItems']), 201);
     }
 
     /**
@@ -48,7 +62,7 @@ class EventController extends Controller
     {
         $this->authorizeFamily($request, $event);
 
-        return $event->load('members');
+        return $event->load(['members', 'checklistItems']);
     }
 
     /**
@@ -64,7 +78,7 @@ class EventController extends Controller
             $event->members()->sync($data['member_ids']);
         }
 
-        return $event->load('members');
+        return $event->load(['members', 'checklistItems']);
     }
 
     /**
@@ -94,6 +108,8 @@ class EventController extends Controller
             'ends_at' => ['nullable', 'date', 'after_or_equal:starts_at'],
             'memo' => ['nullable', 'string'],
             'reminder' => ['sometimes', Rule::in(Event::REMINDERS)],
+            'checklist' => ['sometimes', 'array', 'max:50'],
+            'checklist.*' => ['nullable', 'string', 'max:100'],
             'member_ids' => [$updating ? 'sometimes' : 'nullable', 'array'],
             // 自分の家族のメンバーだけ指定できる
             'member_ids.*' => [

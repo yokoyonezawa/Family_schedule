@@ -270,6 +270,20 @@ export default async function Home({
                             📝 {event.memo}
                           </p>
                         )}
+                        {!!event.checklist_items_count && (
+                          <p
+                            className={`mt-1 text-xs font-medium ${
+                              event.checklist_done_count === event.checklist_items_count
+                                ? "text-emerald-600"
+                                : "text-amber-600"
+                            }`}
+                          >
+                            🎒 持ち物 {event.checklist_done_count ?? 0}/
+                            {event.checklist_items_count}
+                            {event.checklist_done_count === event.checklist_items_count &&
+                              " 準備OK"}
+                          </p>
+                        )}
                         {event.reminder !== "none" && (
                           <p className="mt-1 text-xs text-slate-500">
                             🔔 {reminderLabel(event.reminder)}に通知
@@ -372,6 +386,21 @@ export default async function Home({
               </fieldset>
 
               <ReminderSelect />
+
+              <label className="block">
+                <span className="text-sm font-medium text-slate-700">
+                  🎒 持ち物(1行に1つ)
+                </span>
+                <textarea
+                  name="checklist"
+                  rows={3}
+                  placeholder={"水筒\nお弁当\nレジャーシート"}
+                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-sky-500 focus:outline-none"
+                />
+                <span className="mt-1 block text-xs text-slate-500">
+                  あとから予定のページでチェック・追加できます
+                </span>
+              </label>
 
               <label className="block">
                 <span className="text-sm font-medium text-slate-700">メモ</span>

@@ -73,6 +73,11 @@ export default async function NotificationsPage() {
                     <span className="block font-medium text-slate-800">
                       {n.data.message}
                     </span>
+                    {!!n.data.remaining_items?.length && (
+                      <span className="mt-0.5 block truncate text-sm text-amber-600">
+                        🎒 {n.data.remaining_items.join("、")} が未準備
+                      </span>
+                    )}
                     {n.data.memo && (
                       <span className="mt-0.5 block truncate text-sm text-slate-500">
                         📝 {n.data.memo}

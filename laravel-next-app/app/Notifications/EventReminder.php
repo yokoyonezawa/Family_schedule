@@ -32,6 +32,15 @@ class EventReminder extends Notification
         return "{$day} {$start->format('G:i')}「{$this->event->title}」";
     }
 
+    // まだチェックが付いていない持ち物
+    public function remainingItems(): array
+    {
+        return $this->event->checklistItems()
+            ->where('is_done', false)
+            ->pluck('name')
+            ->all();
+    }
+
     // アプリ内のお知らせ用
     public function toArray(object $notifiable): array
     {
@@ -40,6 +49,7 @@ class EventReminder extends Notification
             'title' => $this->event->title,
             'starts_at' => $this->event->starts_at->toIso8601String(),
             'memo' => $this->event->memo,
+            'remaining_items' => $this->remainingItems(),
             'message' => $this->message(),
         ];
     }
@@ -49,11 +59,26 @@ class EventReminder extends Notification
     {
         return [
             'title' => '🔔 '.$this->message(),
-            'body' => $this->event->memo ? "📝 {$this->event->memo}" : 'タップして予定を確認',
+            'body' => $this->pushBody(),
             'url' => "/events/{$this->event->id}",
             'tag' => "event-{$this->event->id}",
             // アイコンのバッジに出す未読数(アプリ内のお知らせを先に保存しているので、今回の分も含まれる)
             'badge_count' => $notifiable->unreadNotifications()->count(),
         ];
+    }
+
+    // 例:「🎒 水筒、お弁当 が未準備」+ メモ
+    private function pushBody(): string
+    {
+        $lines = [];
+        $remaining = $this->remainingItems();
+        if ($remaining) {
+            $lines[] = '🎒 '.implode('、', $remaining).' が未準備';
+        }
+        if ($this->event->memo) {
+            $lines[] = "📝 {$this->event->memo}";
+        }
+
+        return $lines ? implode("\n", $lines) : 'タップして予定を確認';
     }
 }

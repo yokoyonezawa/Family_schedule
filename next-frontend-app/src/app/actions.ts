@@ -9,7 +9,7 @@ import { firstError } from "@/lib/errors";
 
 // LaravelのAPIにデータを送る。失敗したらエラーメッセージを返す
 async function send(
-  method: "POST" | "PUT" | "DELETE",
+  method: "POST" | "PUT" | "PATCH" | "DELETE",
   path: string,
   body?: unknown,
 ): Promise<string | null> {
@@ -51,7 +51,12 @@ function eventBody(formData: FormData) {
 
 export async function createEvent(formData: FormData) {
   const { date, body } = eventBody(formData);
-  const error = await send("POST", "/events", body);
+  // 持ち物は「1行に1つ」で入力してもらう
+  const checklist = String(formData.get("checklist") ?? "")
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+  const error = await send("POST", "/events", { ...body, checklist });
   revalidatePath("/");
   redirect(backTo(date, error));
 }
@@ -160,4 +165,42 @@ export async function deletePushSubscription(endpoint: string) {
 
 export async function sendTestPush() {
   return send("POST", "/push/test");
+}
+
+// ---------- 持ち物リスト ----------
+
+function eventPage(eventId: string, error?: string | null) {
+  return error
+    ? `/events/${eventId}?error=${encodeURIComponent(error)}`
+    : `/events/${eventId}`;
+}
+
+export async function addChecklistItem(formData: FormData) {
+  const eventId = String(formData.get("event_id"));
+  const error = await send("POST", `/events/${eventId}/checklist-items`, {
+    name: String(formData.get("name") ?? "").trim(),
+  });
+  revalidatePath("/");
+  if (error) redirect(eventPage(eventId, error));
+  revalidatePath(eventPage(eventId));
+}
+
+export async function toggleChecklistItem(formData: FormData) {
+  const eventId = String(formData.get("event_id"));
+  const id = String(formData.get("id"));
+  const error = await send("PATCH", `/checklist-items/${id}`, {
+    is_done: formData.get("is_done") === "1",
+  });
+  revalidatePath("/");
+  if (error) redirect(eventPage(eventId, error));
+  revalidatePath(eventPage(eventId));
+}
+
+export async function deleteChecklistItem(formData: FormData) {
+  const eventId = String(formData.get("event_id"));
+  const id = String(formData.get("id"));
+  const error = await send("DELETE", `/checklist-items/${id}`);
+  revalidatePath("/");
+  if (error) redirect(eventPage(eventId, error));
+  revalidatePath(eventPage(eventId));
 }
