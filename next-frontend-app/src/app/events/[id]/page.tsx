@@ -32,7 +32,7 @@ export default async function EventPage({
   return (
     <main className="mx-auto w-full max-w-xl px-4 py-6">
       <Link
-        href={`/?month=${date.slice(0, 7)}&date=${date}`}
+        href={`/?month=${date.slice(0, 7)}`}
         className="text-sm text-indigo-600 hover:underline"
       >
         ‹ カレンダーに戻る

@@ -31,12 +31,13 @@ function eventColor(event: Event) {
   return event.members[0]?.color ?? NO_MEMBER_COLOR;
 }
 
-// カレンダーのマスに表示する予定チップ(クリックで詳細・編集へ)
+// カレンダーのマスに表示する予定チップ(クリックで詳細ポップアップへ)
 function EventChip({ event }: { event: Event }) {
   const color = eventColor(event);
   return (
     <Link
-      href={`/events/${event.id}`}
+      href={`/?month=${event.starts_at.slice(0, 7)}&event=${event.id}`}
+      scroll={false}
       className="pointer-events-auto flex items-center gap-1 truncate rounded-md px-1.5 py-0.5 text-[10px] font-medium leading-tight hover:brightness-95 sm:text-xs"
       style={{ backgroundColor: `${color}2a`, borderLeft: `3px solid ${color}` }}
       title={`${formatTime(event.starts_at)} ${event.title}`}
@@ -51,6 +52,139 @@ function EventChip({ event }: { event: Event }) {
       ))}
       <span className="truncate text-slate-700">{event.title}</span>
     </Link>
+  );
+}
+
+// 予定の詳細ポップアップ
+function EventDetailPopup({ event, month }: { event: Event; month: string }) {
+  const color = eventColor(event);
+  const date = toDateKey(event.starts_at);
+  const done = event.checklist_items.filter((i) => i.is_done).length;
+  const total = event.checklist_items.length;
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4"
+    >
+      <Link
+        href={`/?month=${month}`}
+        scroll={false}
+        aria-label="閉じる"
+        className="absolute inset-0 bg-slate-900/40"
+      />
+      <section
+        className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-white p-5 shadow-2xl sm:rounded-2xl"
+        style={{ borderTop: `4px solid ${color}` }}
+      >
+        {/* ヘッダー */}
+        <div className="mb-4 flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-sm font-medium text-indigo-600">{formatDateLabel(date)}</p>
+            <h2 className="mt-0.5 text-xl font-bold leading-tight text-slate-800">
+              {event.title}
+            </h2>
+            <p className="mt-1 text-sm text-slate-500">
+              {formatTime(event.starts_at)}
+              {event.ends_at && ` 〜 ${formatTime(event.ends_at)}`}
+            </p>
+          </div>
+          <Link
+            href={`/?month=${month}`}
+            scroll={false}
+            aria-label="閉じる"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100"
+          >
+            ✕
+          </Link>
+        </div>
+
+        {/* メンバー */}
+        {event.members.length > 0 && (
+          <div className="mb-4 flex flex-wrap gap-1.5">
+            {event.members.map((m) => (
+              <MemberBadge key={m.id} member={m} />
+            ))}
+          </div>
+        )}
+
+        {/* 持ち物 */}
+        {total > 0 && (
+          <div className="mb-4 rounded-xl border border-slate-100 bg-slate-50 p-3">
+            <div className="mb-2 flex items-center justify-between">
+              <p className="text-xs font-semibold text-slate-600">🎒 持ち物</p>
+              <span
+                className={`text-xs font-medium ${done === total ? "text-emerald-600" : "text-amber-600"}`}
+              >
+                {done === total ? "準備OK ✓" : `${done} / ${total}`}
+              </span>
+            </div>
+            <ul className="space-y-1">
+              {event.checklist_items.map((item) => (
+                <li key={item.id}>
+                  <form action={toggleChecklistItem}>
+                    <input type="hidden" name="event_id" value={event.id} />
+                    <input type="hidden" name="id" value={item.id} />
+                    <input
+                      type="hidden"
+                      name="is_done"
+                      value={item.is_done ? "0" : "1"}
+                    />
+                    <button
+                      type="submit"
+                      className="flex w-full items-center gap-2 rounded px-0.5 py-1 text-sm hover:bg-white"
+                    >
+                      <span
+                        className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border text-[9px] font-bold ${
+                          item.is_done
+                            ? "border-emerald-500 bg-emerald-500 text-white"
+                            : "border-slate-300 bg-white"
+                        }`}
+                      >
+                        {item.is_done && "✓"}
+                      </span>
+                      <span
+                        className={
+                          item.is_done
+                            ? "text-slate-400 line-through"
+                            : "text-slate-700"
+                        }
+                      >
+                        {item.name}
+                      </span>
+                    </button>
+                  </form>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {/* メモ */}
+        {event.memo && (
+          <div className="mb-4 rounded-xl border border-slate-100 bg-slate-50 p-3">
+            <p className="mb-1 text-xs font-semibold text-slate-600">📝 メモ</p>
+            <p className="whitespace-pre-wrap text-sm text-slate-700">{event.memo}</p>
+          </div>
+        )}
+
+        {/* リマインド */}
+        {event.reminder !== "none" && (
+          <p className="mb-4 text-xs text-slate-500">
+            🔔 {reminderLabel(event.reminder)}に通知
+          </p>
+        )}
+
+        {/* 編集ボタン */}
+        <Link
+          href={`/events/${event.id}`}
+          className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 py-3 font-semibold text-white transition-all hover:from-indigo-600 hover:to-violet-600"
+        >
+          ✏️ 編集する
+        </Link>
+      </section>
+    </div>
   );
 }
 
@@ -90,11 +224,17 @@ export default async function Home({
   const [year, monthNum] = month.split("-").map(Number);
   const selectedEvents = selected ? (byDate.get(selected) ?? []) : [];
 
+  const selectedEventId =
+    typeof params.event === "string" ? params.event : null;
+  const selectedEvent = selectedEventId
+    ? (events.find((e) => String(e.id) === selectedEventId) ?? null)
+    : null;
+
   return (
     <main className="mx-auto w-full max-w-5xl px-3 py-6 sm:px-6 pb-10">
       <AppBadge count={notifications.unread_count} />
       {/* ポップアップを開いていないときだけ、1分ごとに新しいお知らせを確認 */}
-      {!selected && <AutoRefresh />}
+      {!selected && !selectedEventId && <AutoRefresh />}
       {/* ヘッダー */}
       <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-xl font-bold text-slate-800 sm:text-2xl">
@@ -256,7 +396,8 @@ export default async function Home({
                   >
                     <div className="flex items-start justify-between gap-3">
                       <Link
-                        href={`/events/${event.id}`}
+                        href={`/?month=${month}&event=${event.id}`}
+                        scroll={false}
                         className="min-w-0 flex-1 hover:opacity-80"
                       >
                         <p className="text-sm font-semibold text-indigo-600">
@@ -320,24 +461,16 @@ export default async function Home({
                           )}
                         </div>
                       </Link>
-                      <div className="flex shrink-0 flex-col gap-1">
-                        <Link
-                          href={`/events/${event.id}`}
-                          className="rounded-lg px-2 py-1 text-center text-xs text-indigo-600 hover:bg-indigo-50"
+                      <form action={deleteEvent} className="shrink-0">
+                        <input type="hidden" name="id" value={event.id} />
+                        <input type="hidden" name="date" value={selected} />
+                        <ConfirmButton
+                          message={`「${event.title}」を削除しますか？`}
+                          className="rounded-lg px-2 py-1 text-xs text-slate-400 hover:bg-rose-50 hover:text-rose-600"
                         >
-                          編集
-                        </Link>
-                        <form action={deleteEvent}>
-                          <input type="hidden" name="id" value={event.id} />
-                          <input type="hidden" name="date" value={selected} />
-                          <ConfirmButton
-                            message={`「${event.title}」を削除しますか？`}
-                            className="w-full rounded-lg px-2 py-1 text-xs text-slate-400 hover:bg-rose-50 hover:text-rose-600"
-                          >
-                            削除
-                          </ConfirmButton>
-                        </form>
-                      </div>
+                          削除
+                        </ConfirmButton>
+                      </form>
                     </div>
                   </li>
                 ))}
@@ -429,6 +562,10 @@ export default async function Home({
             </div>
           </section>
         </div>
+      )}
+      {/* 予定の詳細ポップアップ */}
+      {selectedEvent && (
+        <EventDetailPopup event={selectedEvent} month={month} />
       )}
     </main>
   );
