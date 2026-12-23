@@ -24,6 +24,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::apiResource('events', EventController::class);
     Route::post('/events/{event}/checklist-items', [ChecklistItemController::class, 'store']);
+    Route::post('/events/{event}/checklist-items/bulk', [ChecklistItemController::class, 'bulkStore']);
     Route::patch('/checklist-items/{checklistItem}', [ChecklistItemController::class, 'update']);
     Route::delete('/checklist-items/{checklistItem}', [ChecklistItemController::class, 'destroy']);
     Route::apiResource('members', MemberController::class)->except(['show']);

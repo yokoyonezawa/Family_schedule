@@ -16,6 +16,7 @@ import {
 } from "@/lib/date";
 import { MemberBadge } from "@/components/MemberBadge";
 import { MemberCheckboxes } from "@/components/MemberCheckboxes";
+import { ChecklistInput } from "@/components/ChecklistInput";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { NotificationBell } from "@/components/NotificationBell";
 import { AppBadge } from "@/components/AppBadge";
@@ -405,20 +406,7 @@ export default async function Home({
 
               <ReminderSelect />
 
-              <label className="block">
-                <span className="text-sm font-medium text-slate-700">
-                  🎒 持ち物(1行に1つ)
-                </span>
-                <textarea
-                  name="checklist"
-                  rows={3}
-                  placeholder={"水筒\nお弁当\nレジャーシート"}
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 focus:outline-none"
-                />
-                <span className="mt-1 block text-xs text-slate-500">
-                  あとから予定のページでチェック・追加できます
-                </span>
-              </label>
+              <ChecklistInput />
 
               <label className="block">
                 <span className="text-sm font-medium text-slate-700">メモ</span>

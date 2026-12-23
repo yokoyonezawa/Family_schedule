@@ -30,6 +30,40 @@ class ChecklistItemController extends Controller
     }
 
     /**
+     * 複数の持ち物をまとめて追加(セット機能用)
+     */
+    public function bulkStore(Request $request, Event $event)
+    {
+        $this->authorizeFamily($request, $event);
+
+        $data = $request->validate([
+            'names'   => ['required', 'array', 'max:50'],
+            'names.*' => ['required', 'string', 'max:100'],
+        ], [
+            'names.required' => '持ち物を入力してください',
+        ]);
+
+        $names = collect($data['names'])
+            ->map(fn ($name) => trim((string) $name))
+            ->filter()
+            ->values();
+
+        if ($names->isEmpty()) {
+            return response()->json([], 201);
+        }
+
+        $nextOrder = ($event->checklistItems()->max('sort_order') ?? -1) + 1;
+        $items = $event->checklistItems()->createMany(
+            $names->map(fn ($name, $i) => [
+                'name'       => $name,
+                'sort_order' => $nextOrder + $i,
+            ])->all()
+        );
+
+        return response()->json($items, 201);
+    }
+
+    /**
      * 持ち物を更新(チェックの切り替え・名前の変更)
      */
     public function update(Request $request, ChecklistItem $checklistItem)

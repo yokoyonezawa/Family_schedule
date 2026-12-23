@@ -1,9 +1,11 @@
 import type { ChecklistItem } from "@/lib/api";
 import {
   addChecklistItem,
+  addChecklistPreset,
   deleteChecklistItem,
   toggleChecklistItem,
 } from "@/app/actions";
+import { PRESETS } from "@/lib/presets";
 
 // よく使う持ち物(ワンタップで追加できる候補)
 const SUGGESTIONS = [
@@ -125,10 +127,37 @@ export function Checklist({
         </button>
       </form>
 
+      {/* セットで追加 */}
+      {(() => {
+        const presetButtons = PRESETS.map((preset) => {
+          const newItems = preset.items.filter((item) => !names.has(item));
+          if (newItems.length === 0) return null;
+          return (
+            <form key={preset.label} action={addChecklistPreset}>
+              <input type="hidden" name="event_id" value={eventId} />
+              <input type="hidden" name="names" value={JSON.stringify(newItems)} />
+              <button
+                type="submit"
+                className="rounded-full border border-slate-200 px-2.5 py-1 text-xs text-slate-600 transition-colors hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700"
+              >
+                {preset.label}
+              </button>
+            </form>
+          );
+        }).filter(Boolean);
+        if (presetButtons.length === 0) return null;
+        return (
+          <div className="mt-3">
+            <p className="mb-1.5 text-xs text-slate-500">セットで追加</p>
+            <div className="flex flex-wrap gap-1.5">{presetButtons}</div>
+          </div>
+        );
+      })()}
+
       {/* よく使う持ち物 */}
       {suggestions.length > 0 && (
         <div className="mt-3">
-          <p className="mb-1.5 text-xs text-slate-500">よく使う持ち物(タップで追加)</p>
+          <p className="mb-1.5 text-xs text-slate-500">よく使う持ち物</p>
           <div className="flex flex-wrap gap-1.5">
             {suggestions.map((name) => (
               <form key={name} action={addChecklistItem}>

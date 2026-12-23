@@ -204,3 +204,18 @@ export async function deleteChecklistItem(formData: FormData) {
   if (error) redirect(eventPage(eventId, error));
   revalidatePath(eventPage(eventId));
 }
+
+export async function addChecklistPreset(formData: FormData) {
+  const eventId = String(formData.get("event_id"));
+  let names: string[];
+  try {
+    names = JSON.parse(String(formData.get("names") ?? "[]")) as string[];
+  } catch {
+    names = [];
+  }
+  if (names.length === 0) return;
+  const error = await send("POST", `/events/${eventId}/checklist-items/bulk`, { names });
+  revalidatePath("/");
+  if (error) redirect(eventPage(eventId, error));
+  revalidatePath(eventPage(eventId));
+}
