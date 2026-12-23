@@ -21,7 +21,7 @@ import { NotificationBell } from "@/components/NotificationBell";
 import { AppBadge } from "@/components/AppBadge";
 import { AutoRefresh } from "@/components/AutoRefresh";
 import { ReminderSelect, reminderLabel } from "@/components/ReminderSelect";
-import { createEvent, deleteEvent } from "./actions";
+import { createEvent, deleteEvent, toggleChecklistItem } from "./actions";
 
 const WEEKDAYS = ["日", "月", "火", "水", "木", "金", "土"];
 const NO_MEMBER_COLOR = "#94a3b8"; // 誰の予定か未設定のときの色(グレー)
@@ -270,19 +270,37 @@ export default async function Home({
                             📝 {event.memo}
                           </p>
                         )}
-                        {!!event.checklist_items_count && (
-                          <p
-                            className={`mt-1 text-xs font-medium ${
-                              event.checklist_done_count === event.checklist_items_count
-                                ? "text-emerald-600"
-                                : "text-amber-600"
-                            }`}
-                          >
-                            🎒 持ち物 {event.checklist_done_count ?? 0}/
-                            {event.checklist_items_count}
-                            {event.checklist_done_count === event.checklist_items_count &&
-                              " 準備OK"}
-                          </p>
+                        {event.checklist_items.length > 0 && (
+                          <div className="mt-2 rounded-lg bg-slate-50 px-2.5 py-2">
+                            <ul className="space-y-1">
+                              {event.checklist_items.map((item) => (
+                                <li key={item.id}>
+                                  <form action={toggleChecklistItem}>
+                                    <input type="hidden" name="event_id" value={event.id} />
+                                    <input type="hidden" name="id" value={item.id} />
+                                    <input type="hidden" name="is_done" value={item.is_done ? "0" : "1"} />
+                                    <button
+                                      type="submit"
+                                      className="flex w-full items-center gap-2 rounded px-0.5 py-0.5 text-xs hover:bg-slate-100"
+                                    >
+                                      <span
+                                        className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border text-[9px] font-bold ${
+                                          item.is_done
+                                            ? "border-emerald-500 bg-emerald-500 text-white"
+                                            : "border-slate-300 bg-white"
+                                        }`}
+                                      >
+                                        {item.is_done && "✓"}
+                                      </span>
+                                      <span className={item.is_done ? "text-slate-400 line-through" : "text-slate-700"}>
+                                        {item.name}
+                                      </span>
+                                    </button>
+                                  </form>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
                         )}
                         {event.reminder !== "none" && (
                           <p className="mt-1 text-xs text-slate-500">

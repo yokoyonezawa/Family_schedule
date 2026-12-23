@@ -21,9 +21,7 @@ export type Event = {
   memo: string | null;
   reminder: string;
   members: Member[];
-  checklist_items?: ChecklistItem[]; // 詳細ページで取得したときだけ入る
-  checklist_items_count?: number; // 一覧で取得したときだけ入る
-  checklist_done_count?: number;
+  checklist_items: ChecklistItem[];
 };
 
 export type ChecklistItem = {

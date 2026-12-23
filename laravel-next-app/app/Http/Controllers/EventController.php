@@ -15,12 +15,7 @@ class EventController extends Controller
     public function index(Request $request)
     {
         $query = Event::where('family_id', $request->user()->family_id)
-            ->with('members')
-            // 持ち物の数と、準備できた数(カレンダーに「🎒 2/5」と出すため)
-            ->withCount([
-                'checklistItems',
-                'checklistItems as checklist_done_count' => fn ($q) => $q->where('is_done', true),
-            ])
+            ->with(['members', 'checklistItems'])
             ->orderBy('starts_at');
 
         if ($request->filled('from')) {

@@ -39,7 +39,7 @@ export default async function EventPage({
       </Link>
 
       <div className="mt-4">
-        <Checklist eventId={event.id} items={event.checklist_items ?? []} />
+        <Checklist eventId={event.id} items={event.checklist_items} />
       </div>
 
       <h2 className="mb-2 mt-8 font-semibold text-slate-800">✏️ 予定の編集</h2>
